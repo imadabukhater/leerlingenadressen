@@ -1,4 +1,4 @@
-const DATA_URL = "data/Officieleleerlingen2_verrijkt.csv";
+const DATA_URL = "Officieleleerlingen2_verrijkt.csv";
 const MAP_START = [51.05, 3.72];
 const MAP_ZOOM = 11;
 
