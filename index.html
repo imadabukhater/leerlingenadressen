@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Leerlingadressen Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <h1>Leerlingadressen Map</h1>
+    <p>Filter by klas, jaar, richting, gemeente, of klascode.</p>
+  </header>
+
+  <section class="filters">
+    <label>
+      Klas
+      <select id="filter-klasse">
+        <option value="">All</option>
+      </select>
+    </label>
+    <label>
+      Year
+      <select id="filter-year">
+        <option value="">All</option>
+      </select>
+    </label>
+    <label>
+      Richting
+      <select id="filter-richting">
+        <option value="">All</option>
+      </select>
+    </label>
+    <label>
+      Klascode
+      <select id="filter-klascode">
+        <option value="">All</option>
+      </select>
+    </label>
+    <label>
+      Gemeente
+      <select id="filter-gemeente">
+        <option value="">All</option>
+      </select>
+    </label>
+    <button id="reset-filters" type="button">Reset</button>
+  </section>
+
+  <main>
+    <div id="map"></div>
+  </main>
+
+  <footer class="site-footer">
+    <span id="status">Loading data...</span>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
