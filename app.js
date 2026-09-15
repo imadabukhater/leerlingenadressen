@@ -1,4 +1,7 @@
-const DATA_URL = "Officieleleerlingen2_verrijkt.csv";
+const DATA_SOURCES = [
+  { url: "Officieleleerlingen2_verrijkt_powerbi.csv", schooljaar: "2025-2026", color: "#8a6d3b" },
+  { url: "Officieleleerlingen_2026_2027_verrijkt.csv", schooljaar: "2026-2027", color: "#2f5f5d" },
+];
 const MAP_START = [51.05, 3.72];
 const MAP_ZOOM = 11;
 
@@ -9,7 +12,12 @@ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 
 const statusEl = document.getElementById("status");
+const legendEl = document.getElementById("legend");
+const statsCardsEl = document.getElementById("stats-cards");
+const statsGemeenteTable = document.getElementById("stats-gemeente-table");
+const statsRichtingTable = document.getElementById("stats-richting-table");
 const filterEls = {
+  schooljaar: document.getElementById("filter-schooljaar"),
   klasse: document.getElementById("filter-klasse"),
   year: document.getElementById("filter-year"),
   richting: document.getElementById("filter-richting"),
@@ -79,6 +87,7 @@ function fillSelect(select, values) {
 }
 
 function updateFilters(rows) {
+  fillSelect(filterEls.schooljaar, uniqueSorted(rows.map((row) => row.schooljaar)));
   fillSelect(filterEls.klasse, uniqueSorted(rows.map((row) => row.klasse)));
   fillSelect(filterEls.year, uniqueSorted(rows.map((row) => row.year)));
   fillSelect(filterEls.richting, uniqueSorted(rows.map((row) => row.richting)));
@@ -86,8 +95,93 @@ function updateFilters(rows) {
   fillSelect(filterEls.gemeente, uniqueSorted(rows.map((row) => row.gemeente)));
 }
 
+function renderLegend() {
+  legendEl.innerHTML = DATA_SOURCES.map(
+    (source) =>
+      `<span class="swatch"><span class="dot" style="background:${source.color}"></span>${source.schooljaar}</span>`
+  ).join("");
+}
+
+function countBy(rows, key) {
+  const counts = new Map();
+  rows.forEach((row) => {
+    const value = row[key];
+    if (!value) return;
+    counts.set(value, (counts.get(value) || 0) + 1);
+  });
+  return counts;
+}
+
+function renderStats(rows) {
+  const perSchooljaar = DATA_SOURCES.map((source) => ({
+    source,
+    rows: rows.filter((row) => row.schooljaar === source.schooljaar),
+  }));
+
+  statsCardsEl.innerHTML = perSchooljaar
+    .map(({ source, rows: yearRows }, i) => {
+      const prev = perSchooljaar[i - 1];
+      let deltaHtml = "";
+      if (prev) {
+        const delta = yearRows.length - prev.rows.length;
+        const sign = delta > 0 ? "+" : "";
+        const cls = delta > 0 ? "up" : delta < 0 ? "down" : "";
+        deltaHtml = `<div class="delta ${cls}">${sign}${delta} t.o.v. ${prev.source.schooljaar}</div>`;
+      }
+      return (
+        `<div class="card" style="border-top: 3px solid ${source.color}">` +
+        `<div class="label">${source.schooljaar}</div>` +
+        `<div class="value">${yearRows.length}</div>` +
+        `${deltaHtml}</div>`
+      );
+    })
+    .join("");
+
+  renderComparisonTable(statsGemeenteTable, rows, "gemeente", "Gemeente", 10);
+  renderComparisonTable(statsRichtingTable, rows, "richting", "Richting", 20);
+}
+
+function renderComparisonTable(table, rows, key, label, limit) {
+  const perSchooljaarCounts = DATA_SOURCES.map((source) =>
+    countBy(
+      rows.filter((row) => row.schooljaar === source.schooljaar),
+      key
+    )
+  );
+
+  const totals = new Map();
+  perSchooljaarCounts.forEach((counts) => {
+    counts.forEach((count, name) => {
+      totals.set(name, (totals.get(name) || 0) + count);
+    });
+  });
+
+  const sortedNames = Array.from(totals.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([name]) => name);
+
+  const thead = table.querySelector("thead");
+  const tbody = table.querySelector("tbody");
+
+  thead.innerHTML =
+    `<tr><th>${label}</th>` +
+    DATA_SOURCES.map((source) => `<th class="num">${source.schooljaar}</th>`).join("") +
+    `</tr>`;
+
+  tbody.innerHTML = sortedNames
+    .map((name) => {
+      const cells = perSchooljaarCounts
+        .map((counts) => `<td class="num">${counts.get(name) || 0}</td>`)
+        .join("");
+      return `<tr><td>${name}</td>${cells}</tr>`;
+    })
+    .join("");
+}
+
 function applyFilters() {
   const criteria = {
+    schooljaar: filterEls.schooljaar.value,
     klasse: filterEls.klasse.value,
     year: filterEls.year.value,
     richting: filterEls.richting.value,
@@ -97,6 +191,7 @@ function applyFilters() {
 
   const filtered = allRows.filter((row) => {
     return (
+      (!criteria.schooljaar || row.schooljaar === criteria.schooljaar) &&
       (!criteria.klasse || row.klasse === criteria.klasse) &&
       (!criteria.year || row.year === criteria.year) &&
       (!criteria.richting || row.richting === criteria.richting) &&
@@ -109,9 +204,8 @@ function applyFilters() {
   filtered.forEach((row) => {
     if (row.lat === null || row.lon === null) return;
     const popup = [
-      `<strong>${row.naam}</strong>`,
+      `Schooljaar: ${row.schooljaar}`,
       row.klascode ? `Klascode: ${row.klascode}` : null,
-      row.adres ? `Adres: ${row.adres}` : null,
       row.gemeente ? `Gemeente: ${row.gemeente}` : null,
     ]
       .filter(Boolean)
@@ -119,8 +213,8 @@ function applyFilters() {
 
     L.circleMarker([row.lat, row.lon], {
       radius: 6,
-      color: "#2f5f5d",
-      fillColor: "#2f5f5d",
+      color: row.color,
+      fillColor: row.color,
       fillOpacity: 0.7,
       weight: 1,
     })
@@ -129,6 +223,18 @@ function applyFilters() {
   });
 
   statusEl.textContent = `Showing ${filtered.length} / ${allRows.length} rows`;
+
+  // stats always compare all schooljaren, ignoring the schooljaar filter itself
+  const statsRows = allRows.filter((row) => {
+    return (
+      (!criteria.klasse || row.klasse === criteria.klasse) &&
+      (!criteria.year || row.year === criteria.year) &&
+      (!criteria.richting || row.richting === criteria.richting) &&
+      (!criteria.klascode || row.klascode === criteria.klascode) &&
+      (!criteria.gemeente || row.gemeente === criteria.gemeente)
+    );
+  });
+  renderStats(statsRows);
 }
 
 function resetFilters() {
@@ -144,40 +250,52 @@ Object.values(filterEls).forEach((el) => {
 resetBtn.addEventListener("click", resetFilters);
 
 statusEl.textContent = "Loading data...";
+renderLegend();
 
-Papa.parse(DATA_URL, {
-  download: true,
-  header: true,
-  skipEmptyLines: true,
-  complete: (results) => {
-    const rows = results.data || [];
-    allRows = rows
-      .map((row) => {
-        const klascode = row["Klascode"] || "";
-        const parsed = parseKlascode(klascode);
-        const gemeente = getGemeente(
-          row["Officiële Postcode/Gemeente"] || row["Officiele Postcode/Gemeente"] || ""
-        );
-        const lat = normalizeNumber(row["latitude"]);
-        const lon = normalizeNumber(row["longitude"]);
-        return {
-          naam: row["Naam en voornaam"] || "",
-          klascode,
-          adres: row["Officieel Adres"] || "",
-          gemeente,
-          lat,
-          lon,
-          year: parsed.year,
-          richting: parsed.richting,
-          klasse: parsed.klasse,
-        };
-      })
-      .filter((row) => row.naam && row.klascode);
+function loadSource(source) {
+  return new Promise((resolve) => {
+    Papa.parse(source.url, {
+      download: true,
+      header: true,
+      skipEmptyLines: true,
+      complete: (results) => {
+        const rows = results.data || [];
+        const parsedRows = rows
+          .map((row) => {
+            const klascode = row["Klascode"] || "";
+            const parsed = parseKlascode(klascode);
+            const gemeente = getGemeente(
+              row["Officiële Postcode/Gemeente"] || row["Officiele Postcode/Gemeente"] || ""
+            );
+            const lat = normalizeNumber(row["latitude"]);
+            const lon = normalizeNumber(row["longitude"]);
+            return {
+              klascode,
+              adres: row["Officieel Adres"] || "",
+              gemeente,
+              lat,
+              lon,
+              year: parsed.year,
+              richting: parsed.richting,
+              klasse: parsed.klasse,
+              schooljaar: source.schooljaar,
+              color: source.color,
+            };
+          })
+          .filter((row) => row.klascode);
+        resolve(parsedRows);
+      },
+      error: () => resolve([]),
+    });
+  });
+}
 
-    updateFilters(allRows);
-    applyFilters();
-  },
-  error: () => {
+Promise.all(DATA_SOURCES.map(loadSource)).then((results) => {
+  allRows = results.flat();
+  if (!allRows.length) {
     statusEl.textContent = "Failed to load data.";
-  },
+    return;
+  }
+  updateFilters(allRows);
+  applyFilters();
 });

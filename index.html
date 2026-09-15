@@ -10,10 +10,16 @@
 <body>
   <header class="site-header">
     <h1>Leerlingadressen Map</h1>
-    <p>Filter by klas, jaar, richting, gemeente, of klascode.</p>
+    <p>Filter by schooljaar, klas, jaar, richting, gemeente, of klascode.</p>
   </header>
 
   <section class="filters">
+    <label>
+      Schooljaar
+      <select id="filter-schooljaar">
+        <option value="">All</option>
+      </select>
+    </label>
     <label>
       Klas
       <select id="filter-klasse">
@@ -49,7 +55,29 @@
 
   <main>
     <div id="map"></div>
+    <div id="legend" class="legend"></div>
   </main>
+
+  <section class="stats" id="stats">
+    <h2>Statistieken</h2>
+    <div class="stats-cards" id="stats-cards"></div>
+    <div class="stats-tables">
+      <div class="stats-table-wrap">
+        <h3>Top gemeentes</h3>
+        <table class="stats-table" id="stats-gemeente-table">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="stats-table-wrap">
+        <h3>Per richting</h3>
+        <table class="stats-table" id="stats-richting-table">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
   <footer class="site-footer">
     <span id="status">Loading data...</span>
