@@ -10,6 +10,47 @@
   box-sizing: border-box;
 }
 
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: "Cormorant Garamond", "Georgia", serif;
+  color: var(--ink);
+}
+
+.logo-mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--accent);
+  background: #fffaf4;
+}
+
+.logo-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.logo-top {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--muted);
+}
+
+.logo-main {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  color: rgb(67, 14, 14);
+}
 body {
   margin: 0;
   font-family: "Georgia", "Times New Roman", serif;
